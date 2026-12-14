@@ -255,6 +255,7 @@ Private Function GetUserFormFromWorkbook( _
     ByVal formName As String) As Object
 
     Dim isSaved As Boolean
+    Dim originalActiveWb As Workbook
     Dim comp As Object
     Dim tmpComp As Object
     Dim frm As Object
@@ -266,6 +267,7 @@ Private Function GetUserFormFromWorkbook( _
     Dim errNum As Long
     Dim errDesc As String
     
+    Set originalActiveWb = ActiveWorkbook
     isSaved = wb.Saved
     
     If wb Is ThisWorkbook Then
@@ -312,7 +314,12 @@ Private Function GetUserFormFromWorkbook( _
         "End Function"
 
     tmpComp.CodeModule.AddFromString codeText
-
+    
+    ' Activate the target workbook to ensure that any worksheet
+    ' references in the retrieved UserForm's UserForm_Initialize
+    ' event are resolved against the target workbook.
+    wb.Activate
+    
     ' Retrieve the UserForm object as the function return value
     Set result = Application.Run( _
         "'" & Replace(wb.Name, "'", "''") & "'!" & _
@@ -325,6 +332,7 @@ CleanUp:
     If Not tmpComp Is Nothing Then
         wb.VBProject.VBComponents.Remove tmpComp
     End If
+    originalActiveWb.Activate
     On Error GoTo 0
 
     wb.Saved = isSaved
